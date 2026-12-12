@@ -1,0 +1,34 @@
+/// <summary>
+/// Entry point for a SysOperation batch job.
+/// The controller only wires the pieces together. No business logic lives here.
+/// </summary>
+[ SysEntryPointAttribute(true) ]
+class AssetRenewalBatchController extends SysOperationServiceController
+{
+    /// <summary>
+    /// Runs the job from a menu item or from code.
+    /// </summary>
+    public static void main(Args _args)
+    {
+        AssetRenewalBatchController controller;
+
+        controller = new AssetRenewalBatchController();
+        controller.initializeFromArgs(_args);
+        controller.startOperation();
+    }
+
+    /// <summary>
+    /// Sets the service class and method the controller must run.
+    /// </summary>
+    public void initializeFromArgs(Args _args)
+    {
+        super(_args);
+
+        this.parmClassName(classStr(AssetRenewalBatchService));
+        this.parmMethodName(methodStr(AssetRenewalBatchService, process));
+        this.parmDialogCaption("@AR:AssetRenewalBatchCaption");
+
+        // Show the dialog before the job goes to batch.
+        this.parmShowDialog(true);
+    }
+}
