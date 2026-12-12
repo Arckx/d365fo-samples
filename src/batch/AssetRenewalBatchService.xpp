@@ -1,0 +1,51 @@
+/// <summary>
+/// The work itself. The batch framework calls one method, one time per task.
+/// </summary>
+class AssetRenewalBatchService extends SysOperationServiceBase
+{
+    /// <summary>
+    /// Finds assets near their renewal date and writes one alert per asset.
+    /// Bad rows are logged and skipped, so one broken record cannot stop the job.
+    /// </summary>
+    public void process(AssetRenewalBatchContract _contract)
+    {
+        AR_AssetAlert    alert;
+        AssetTable       asset;
+        int              written;
+        int              failed;
+
+        while select asset
+            where asset.AR_RenewalDate != dateNull()
+               && asset.AR_RenewalDate <= _contract.parmDaysAhead() + DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())
+        {
+            try
+            {
+                ttsbegin;
+
+                alert.clear();
+                alert.AssetId    = asset.AssetId;
+                alert.RenewalDate = asset.AR_RenewalDate;
+                alert.CreatedAt  = DateTimeUtil::utcNow();
+                alert.insert();
+
+                ttscommit;
+                written++;
+            }
+            catch (Exception::Error)
+            {
+                failed++;
+
+                // Log the asset and the reason, then keep going.
+                error(strFmt("@AR:AssetRenewalFailed", asset.AssetId));
+
+                // Clear any open transaction before the next row.
+                if (appl.ttsLevel() > 0)
+                {
+                    ttsabort;
+                }
+            }
+        }
+
+        this.info(strFmt("@AR:AssetRenewalDone", written, failed));
+    }
+}
