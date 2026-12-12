@@ -1,0 +1,35 @@
+/// <summary>
+/// Parameters for the renewal batch. The dialog builds itself from these parm methods.
+/// </summary>
+[ DataContractAttribute ]
+class AssetRenewalBatchContract extends SysOperationDataContractBase
+{
+    private int daysAhead = 30;
+
+    /// <summary>
+    /// How many days before the renewal date to raise the alert.
+    /// </summary>
+    [ DataMemberAttribute,
+      SysOperationLabelAttribute(literalStr("@AR:DaysAhead")),
+      SysOperationHelpTextAttribute(literalStr("@AR:DaysAheadHelp")) ]
+    public int parmDaysAhead(int _daysAhead = daysAhead)
+    {
+        daysAhead = _daysAhead;
+        return daysAhead;
+    }
+
+    /// <summary>
+    /// Rejects values the job cannot use, before the job starts.
+    /// </summary>
+    public boolean validate()
+    {
+        boolean ok = super();
+
+        if (daysAhead < 1 || daysAhead > 365)
+        {
+            ok = checkFailed("@AR:DaysAheadRange");
+        }
+
+        return ok;
+    }
+}
