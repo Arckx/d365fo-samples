@@ -1,0 +1,26 @@
+/// <summary>
+/// Chain of Command extension. The standard method still runs; your code wraps it.
+/// No copying, no overlay, no conflict on upgrade.
+/// </summary>
+[ ExtensionOf(tableStr(CustTable)) ]
+final class AR_CustTable_Extension
+{
+    /// <summary>
+    /// Stops a credit limit change when the customer is on hold.
+    /// </summary>
+    public boolean validateWrite()
+    {
+        boolean ok;
+
+        if (this.AR_OnHold && this.CreditMax != conPeek(this.orig().CreditMax, 1))
+        {
+            // checkFailed writes to the infolog and returns false.
+            return checkFailed(strFmt("@AR:CustOnHoldCreditBlocked", this.AccountNum));
+        }
+
+        // Call the next link in the chain: the standard method.
+        ok = next validateWrite();
+
+        return ok;
+    }
+}
